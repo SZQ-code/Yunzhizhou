@@ -14,3 +14,7 @@ app/agent/.env
 # OS and editors
 .DS_Store
 .idea/
+
+# Browser test artifacts
+.playwright-cli/
+output/playwright/

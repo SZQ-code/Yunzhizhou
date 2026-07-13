@@ -4,17 +4,32 @@
       <el-aside width="260px" class="sidebar">
         <div class="sidebar-header">
           <div class="brand">
-            <div class="brand-logo">CA</div>
-            <h2>Cloud Agent</h2>
+            <BrandMark :size="40" />
+            <div class="brand-copy">
+              <h2>云知舟</h2>
+              <span>CloudMind</span>
+            </div>
           </div>
-          <el-button type="primary" :icon="Plus" circle @click="createNewSession" />
+          <el-button
+            type="primary"
+            :icon="Plus"
+            circle
+            class="new-session-btn"
+            aria-label="新建对话"
+            title="新建对话"
+            @click="createNewSession"
+          />
         </div>
         <div class="session-list">
           <div 
             v-for="session in sessions" 
             :key="session.id"
             :class="['session-item', { active: currentSessionId === session.id }]"
+            role="button"
+            tabindex="0"
             @click="switchSession(session.id)"
+            @keydown.enter="switchSession(session.id)"
+            @keydown.space.prevent="switchSession(session.id)"
           >
             <el-icon><ChatDotRound /></el-icon>
             <span class="session-name">{{ session.name }}</span>
@@ -28,14 +43,15 @@
 
       <el-main class="chat-main">
         <div class="chat-header">
-          <div class="header-title">企业云智能客服</div>
-          <div class="header-subtitle">Multi-Agent · Billing · Promotion · FinOps</div>
+          <div class="header-title">云知舟 · 企业云智能助手</div>
+          <div class="header-subtitle">知识图谱 · 智能问答 · 成本优化</div>
         </div>
         <div class="message-list" ref="messageListRef">
           <div v-if="messages.length === 0" class="empty-state">
-            <el-icon size="64" color="#409EFC"><Service /></el-icon>
-            <h3 class="welcome-title">欢迎使用云平台智能客服</h3>
-            <p class="welcome-desc">我是您的专属 AI 助手，您可以直接向我提问，或者尝试以下典型场景：</p>
+            <div class="welcome-mark"><BrandMark :size="68" /></div>
+            <div class="welcome-eyebrow">CLOUD KNOWLEDGE NAVIGATOR</div>
+            <h3 class="welcome-title">欢迎登上云知舟</h3>
+            <p class="welcome-desc">从产品选型到成本优化，让云知识为每一次决策指明方向。</p>
             
             <div class="scenario-container">
               <el-row :gutter="20">
@@ -99,13 +115,14 @@
             :class="['message-row', msg.role]"
           >
             <div :class="['msg-avatar', msg.role === 'user' ? 'user-avatar' : 'ai-avatar']">
-              {{ msg.role === 'user' ? 'U' : 'AI' }}
+              <template v-if="msg.role === 'user'">U</template>
+              <BrandMark v-else :size="34" />
             </div>
             <div class="message-bubble" v-html="renderMarkdown(msg.content)"></div>
           </div>
           
           <div v-if="isLoading" class="message-row assistant">
-             <div class="msg-avatar ai-avatar">AI</div>
+             <div class="msg-avatar ai-avatar"><BrandMark :size="34" /></div>
              <div class="message-bubble loading">
                <el-icon class="is-loading"><Loading /></el-icon> 正在思考与调用工具中...
              </div>
@@ -139,8 +156,9 @@
 
 <script setup lang="ts">
 import { ref, nextTick, onMounted } from 'vue'
-import { Plus, ChatDotRound, Service, Position, Loading, Monitor, List, DataLine, Share } from '@element-plus/icons-vue'
+import { Plus, ChatDotRound, Position, Loading, Monitor, List, DataLine, Share } from '@element-plus/icons-vue'
 import { marked } from 'marked'
+import BrandMark from './components/BrandMark.vue'
 
 // 状态定义
 const inputQuery = ref('')
@@ -280,195 +298,321 @@ const sendQuery = async (query: string) => {
 
 <style scoped>
 .chat-container {
+  --jade-950: #18352a;
+  --jade-800: #176b4d;
+  --jade-650: #2d8a64;
+  --jade-500: #57a982;
+  --jade-200: #cbe7d7;
+  --jade-100: #dceee3;
+  --jade-50: #eaf5ee;
+  --mint-white: #f7fbf8;
+  --sage-text: #5f766c;
   height: 100vh;
   width: 100vw;
-  background: radial-gradient(circle at 10% 20%, #e6f0ff 0%, #eef5ff 35%, #f6f8fc 100%);
+  background:
+    radial-gradient(circle at 8% 16%, rgba(87, 169, 130, 0.15), transparent 30%),
+    linear-gradient(135deg, #edf7f1 0%, #f5f8f6 52%, #f7f8fa 100%);
   overflow: hidden;
   padding: 16px;
   box-sizing: border-box;
 }
+
 .app-shell {
   height: 100%;
   border-radius: 20px;
   overflow: hidden;
-  border: 1px solid #e7ebf3;
-  box-shadow: 0 20px 50px rgba(15, 35, 95, 0.08);
+  border: 1px solid #dce9e1;
+  box-shadow: 0 24px 64px rgba(32, 74, 58, 0.11);
   background: #fff;
 }
+
 .sidebar {
-  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(circle at 10% 0%, rgba(255, 255, 255, 0.92), transparent 30%),
+    linear-gradient(180deg, var(--jade-50) 0%, #e4f1e9 100%);
+  border-right: 1px solid #d3e5da;
   display: flex;
   flex-direction: column;
 }
+
 .sidebar-header {
-  padding: 18px 16px;
+  min-height: 84px;
+  padding: 18px 16px 17px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(23, 107, 77, 0.12);
 }
+
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
+  min-width: 0;
 }
-.brand-logo {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #60a5fa, #2563eb);
+
+.brand-copy {
+  min-width: 0;
 }
-.sidebar-header h2 {
+
+.brand-copy h2 {
   margin: 0;
-  font-size: 16px;
-  color: #f8fafc;
-  letter-spacing: 0.4px;
+  color: var(--jade-950);
+  font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-size: 19px;
+  font-weight: 720;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
 }
+
+.brand-copy span {
+  display: block;
+  margin-top: 4px;
+  color: var(--sage-text);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.new-session-btn.el-button {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-color: var(--jade-800);
+  background: var(--jade-800);
+  box-shadow: 0 8px 18px rgba(23, 107, 77, 0.2);
+  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.new-session-btn.el-button:hover {
+  border-color: #125b41;
+  background: #125b41;
+  box-shadow: 0 11px 22px rgba(23, 107, 77, 0.25);
+  transform: translateY(-2px);
+}
+
+.new-session-btn.el-button:focus-visible {
+  outline: 3px solid rgba(45, 138, 100, 0.28);
+  outline-offset: 3px;
+}
+
 .session-list {
   flex: 1;
   overflow-y: auto;
-  padding: 12px;
+  padding: 14px 12px;
 }
+
 .session-item {
-  padding: 12px;
+  min-height: 48px;
+  padding: 12px 13px;
   margin-bottom: 8px;
   border-radius: 12px;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #dbeafe;
-  transition: all 0.3s;
+  color: #345447;
+  transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
   border: 1px solid transparent;
 }
+
 .session-item:hover {
-  background-color: rgba(96, 165, 250, 0.18);
+  background: rgba(247, 251, 248, 0.88);
+  border-color: rgba(23, 107, 77, 0.12);
+  transform: translateX(2px);
 }
+
 .session-item.active {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.24), rgba(37, 99, 235, 0.22));
-  color: #eff6ff;
-  font-weight: 500;
-  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--jade-800);
+  font-weight: 650;
+  border-color: rgba(23, 107, 77, 0.22);
+  box-shadow: 0 8px 22px rgba(38, 92, 70, 0.09);
 }
+
+.session-item:focus-visible {
+  outline: 3px solid rgba(45, 138, 100, 0.26);
+  outline-offset: 2px;
+}
+
+.session-item .el-icon {
+  color: var(--jade-650);
+  font-size: 18px;
+}
+
+.session-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .user-info {
   padding: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid rgba(23, 107, 77, 0.12);
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
 .username {
   font-weight: 600;
-  color: #e2e8f0;
+  color: #3b5c4e;
 }
 
 .chat-main {
   display: flex;
   flex-direction: column;
   padding: 0;
-  background: linear-gradient(180deg, #f8fbff 0%, #f6f8fc 100%);
+  background: linear-gradient(180deg, #fbfdfc 0%, #f6f9f7 100%);
 }
+
 .chat-header {
-  padding: 16px 28px 12px;
-  border-bottom: 1px solid #e7edf7;
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(8px);
+  padding: 17px 28px 14px;
+  border-bottom: 1px solid #e1ebe5;
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(12px);
 }
+
 .header-title {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--jade-950);
 }
+
 .header-subtitle {
   margin-top: 4px;
-  color: #64748b;
+  color: var(--sage-text);
   font-size: 13px;
+  letter-spacing: 0.04em;
 }
+
 .message-list {
   flex: 1;
   overflow-y: auto;
   padding: 24px 28px;
   scroll-behavior: smooth;
 }
+
 .empty-state {
   min-height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  color: #64748b;
-  background: #ffffff;
-  border: 1px solid #e7edf7;
-  border-radius: 16px;
-  padding: 40px;
+  color: var(--sage-text);
+  background:
+    linear-gradient(145deg, rgba(234, 245, 238, 0.62), rgba(255, 255, 255, 0) 42%),
+    #ffffff;
+  border: 1px solid #dfebe4;
+  border-radius: 18px;
+  padding: 38px 40px 40px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
+
+.welcome-mark {
+  position: relative;
+  padding: 8px;
+}
+
+.welcome-mark::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(23, 107, 77, 0.16);
+  border-radius: 22px;
+  content: "";
+  transform: rotate(7deg);
+}
+
+.welcome-eyebrow {
+  margin-top: 10px;
+  color: var(--jade-650);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.2em;
+}
+
 .welcome-title {
-  margin-top: 16px;
+  margin-top: 7px;
   margin-bottom: 8px;
-  color: #1e293b;
-  font-size: 24px;
-  font-weight: 600;
+  color: var(--jade-950);
+  font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-size: 26px;
+  font-weight: 720;
+  letter-spacing: 0.04em;
 }
+
 .welcome-desc {
-  margin-bottom: 32px;
-  color: #64748b;
+  max-width: 580px;
+  margin-bottom: 28px;
+  color: var(--sage-text);
   font-size: 15px;
+  text-align: center;
 }
+
 .scenario-container {
   width: 100%;
   max-width: 800px;
 }
+
 .scenario-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: rgba(247, 251, 248, 0.8);
+  border: 1px solid #dce9e1;
   border-radius: 12px;
   padding: 20px;
   height: 100%;
-  transition: all 0.3s ease;
+  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
 }
+
 .scenario-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-  border-color: #cbd5e1;
+  border-color: rgba(45, 138, 100, 0.36);
+  box-shadow: 0 12px 26px rgba(32, 89, 66, 0.08);
+  transform: translateY(-2px);
 }
+
 .card-header {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #334155;
+  color: #294c3d;
   margin-bottom: 16px;
 }
+
 .card-header .el-icon {
-  color: #3b82f6;
+  color: var(--jade-650);
   font-size: 20px;
 }
+
 .scenario-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+
 .scenario-item {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #dce8e1;
   border-radius: 8px;
   padding: 12px 16px;
   font-size: 14px;
-  color: #475569;
+  color: #486257;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
 }
+
 .scenario-item:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #2563eb;
+  background: #eef8f2;
+  border-color: #8fc9aa;
+  color: var(--jade-800);
   transform: translateY(-2px);
+}
+
+.scenario-item:focus-visible {
+  outline: 3px solid rgba(45, 138, 100, 0.24);
+  outline-offset: 2px;
 }
 
 .message-row {
@@ -493,13 +637,15 @@ const sendQuery = async (query: string) => {
   flex-shrink: 0;
 }
 .user-avatar {
-  color: #eff6ff;
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: #f7fbf8;
+  background: linear-gradient(135deg, var(--jade-650), var(--jade-800));
 }
+
 .ai-avatar {
-  color: #f8fafc;
-  background: linear-gradient(135deg, #0ea5e9, #22c55e);
+  overflow: visible;
+  background: transparent;
 }
+
 .mini-avatar {
   width: 28px;
   height: 28px;
@@ -513,23 +659,27 @@ const sendQuery = async (query: string) => {
   background: #ffffff;
   padding: 13px 16px;
   border-radius: 14px;
-  border: 1px solid #e7edf7;
-  box-shadow: 0 8px 24px rgba(15, 35, 95, 0.05);
+  border: 1px solid #e0ebe4;
+  box-shadow: 0 8px 24px rgba(30, 76, 58, 0.06);
   line-height: 1.6;
-  color: #1e293b;
+  color: #233a30;
   font-size: 15px;
 }
+
 .message-row.user .message-bubble {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  background: linear-gradient(135deg, var(--jade-650), var(--jade-800));
   color: #ffffff;
-  border-color: rgba(59, 130, 246, 0.35);
+  border-color: rgba(23, 107, 77, 0.34);
 }
+
 .message-row.assistant .message-bubble {
   border-top-left-radius: 0;
 }
+
 .message-row.user .message-bubble {
   border-top-right-radius: 0;
 }
+
 .message-bubble :deep(p) { margin: 0 0 10px 0; }
 .message-bubble :deep(p:last-child) { margin: 0; }
 .message-bubble :deep(img) { max-width: 100%; border-radius: 8px; margin-top: 10px; }
@@ -539,14 +689,187 @@ const sendQuery = async (query: string) => {
 .input-area {
   padding: 16px 28px 20px;
   background: #ffffff;
-  border-top: 1px solid #e7edf7;
+  border-top: 1px solid #e0ebe4;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+
+.input-area :deep(.el-textarea__inner) {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #d8e6de inset;
+  color: #233a30;
+  transition: box-shadow 180ms ease;
+}
+
+.input-area :deep(.el-textarea__inner:focus) {
+  box-shadow: 0 0 0 2px rgba(45, 138, 100, 0.56) inset;
+}
+
 .send-btn {
   align-self: flex-end;
   width: 110px;
   border-radius: 10px;
+  border-color: var(--jade-800);
+  background: var(--jade-800);
+}
+
+.send-btn:hover,
+.send-btn:focus {
+  border-color: #125b41;
+  background: #125b41;
+}
+
+@media (max-width: 900px) {
+  .chat-container {
+    padding: 10px;
+  }
+
+  .app-shell {
+    border-radius: 16px;
+  }
+
+  .sidebar {
+    width: 210px !important;
+  }
+
+  .brand-copy h2 {
+    font-size: 17px;
+  }
+
+  .message-list,
+  .chat-header,
+  .input-area {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .empty-state {
+    padding: 28px 22px;
+  }
+
+  .scenario-container :deep(.el-col-12) {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .scenario-card {
+    height: auto;
+    margin-bottom: 14px;
+  }
+}
+
+@media (max-width: 680px) {
+  .chat-container {
+    padding: 0;
+  }
+
+  .app-shell {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .sidebar {
+    width: 128px !important;
+  }
+
+  .sidebar-header {
+    min-height: 132px;
+    padding: 14px 10px;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .brand {
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .brand-copy {
+    text-align: center;
+  }
+
+  .brand-copy h2 {
+    font-size: 16px;
+  }
+
+  .brand-copy span {
+    display: none;
+  }
+
+  .session-list {
+    padding: 10px 8px;
+  }
+
+  .session-item {
+    padding: 10px 8px;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .session-name {
+    max-width: 66px;
+    font-size: 12px;
+  }
+
+  .user-info {
+    padding: 12px 8px;
+    justify-content: center;
+  }
+
+  .username {
+    display: none;
+  }
+
+  .chat-header {
+    padding: 13px 14px 11px;
+  }
+
+  .header-title {
+    font-size: 15px;
+  }
+
+  .header-subtitle {
+    font-size: 11px;
+  }
+
+  .message-list {
+    padding: 14px;
+  }
+
+  .empty-state {
+    justify-content: flex-start;
+    padding: 24px 14px;
+    overflow-y: auto;
+  }
+
+  .welcome-title {
+    font-size: 22px;
+  }
+
+  .welcome-desc {
+    margin-bottom: 20px;
+    font-size: 13px;
+  }
+
+  .input-area {
+    padding: 12px 14px 14px;
+  }
+
+  .message-row {
+    max-width: 96%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-item,
+  .scenario-card,
+  .scenario-item,
+  .new-session-btn.el-button,
+  .message-list {
+    scroll-behavior: auto;
+    transition: none;
+  }
 }
 </style>

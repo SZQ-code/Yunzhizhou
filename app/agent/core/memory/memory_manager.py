@@ -67,6 +67,9 @@ class MemoryManager:
         milvus_port: int = 19530,
         milvus_api_key: str | None = None,
         embedding_api_key: str | None = None,
+        embedding_base_url: str | None = None,
+        embedding_model: str = "text-embedding-v4",
+        embedding_dimensions: int = 1024,
     ) -> None:
         self.short_term = ShortTermMemory(redis_url=redis_url, ttl=redis_ttl)
         self.long_term = LongTermMemory(
@@ -74,6 +77,9 @@ class MemoryManager:
             port=milvus_port,
             api_key=milvus_api_key,
             embedding_api_key=embedding_api_key,
+            embedding_base_url=embedding_base_url,
+            embedding_model=embedding_model,
+            embedding_dimensions=embedding_dimensions,
         )
 
     # ------------------------------------------------------------------

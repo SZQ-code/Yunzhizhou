@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     dashscope_api_key: str = Field(alias="DASHSCOPE_API_KEY")
     model: str = Field(default="qwen-plus", alias="MODEL")
     base_url: str | None = Field(default=None, alias="BASE_URL")
+    embedding_model: str = Field(default="text-embedding-v4", alias="EMBEDDING_MODEL")
+    embedding_dimensions: int = Field(default=1024, alias="EMBEDDING_DIMENSIONS")
     
     # MCP Configuration
     mcp_servers_config: Path = Field(

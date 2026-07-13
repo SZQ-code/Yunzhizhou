@@ -4,8 +4,7 @@ from typing import Any
 
 from app_config.settings import settings
 
-COLLECTION_NAME = "qa_semantic_cache"
-EMBEDDING_DIM = 1536
+COLLECTION_NAME = "qa_semantic_cache_v4_1024"
 L1_SEMANTIC_DISTANCE_THRESHOLD = 0.08
 
 
@@ -18,7 +17,7 @@ class SemanticCache:
     async def initialize(self) -> None:
         try:
             from pymilvus import MilvusClient
-            from langchain_community.embeddings import DashScopeEmbeddings
+            from langchain_openai import OpenAIEmbeddings
 
             connect_kwargs: dict[str, Any] = {
                 "uri": f"http://{settings.milvus_host}:{settings.milvus_port}"
@@ -27,9 +26,13 @@ class SemanticCache:
                 connect_kwargs["token"] = settings.milvus_api_key
 
             self._client = MilvusClient(**connect_kwargs)
-            self._embeddings = DashScopeEmbeddings(
-                model="text-embedding-v2",
-                dashscope_api_key=settings.dashscope_api_key,
+            self._embeddings = OpenAIEmbeddings(
+                model=settings.embedding_model,
+                api_key=settings.dashscope_api_key,
+                base_url=settings.base_url,
+                dimensions=settings.embedding_dimensions,
+                chunk_size=10,
+                check_embedding_ctx_length=False,
             )
             self._ensure_collection()
             self._available = True
@@ -173,7 +176,9 @@ class SemanticCache:
         schema.add_field("scope", DataType.VARCHAR, max_length=16)
         schema.add_field("user_id", DataType.VARCHAR, max_length=128)
         schema.add_field("enabled", DataType.INT8)
-        schema.add_field("embedding", DataType.FLOAT_VECTOR, dim=EMBEDDING_DIM)
+        schema.add_field(
+            "embedding", DataType.FLOAT_VECTOR, dim=settings.embedding_dimensions
+        )
 
         index_params = self._client.prepare_index_params()
         index_params.add_index(

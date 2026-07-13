@@ -27,8 +27,8 @@ def _get_graph_chain():
         username=os.getenv("NEO4J_USER", "neo4j"),
         password=os.getenv("NEO4J_PASSWORD", "YOUR_NEO4J_PASSWORD")
     )
-    _graph_instance = graph
     graph.refresh_schema()
+    _graph_instance = graph
 
     llm = ChatOpenAI(
         api_key=os.getenv("DASHSCOPE_API_KEY"),
@@ -86,7 +86,7 @@ def _extract_keywords(query: str) -> list[str]:
 def _fallback_graph_keyword_search(query: str) -> str:
     global _graph_instance
     if _graph_instance is None:
-        _get_graph_chain()
+        return "[GRAPH_UNAVAILABLE] Neo4j 当前不可用，请改用 query_vector_db 检索产品文档。"
     
     graph = _graph_instance
     if graph is None:
@@ -94,37 +94,34 @@ def _fallback_graph_keyword_search(query: str) -> str:
 
     keywords = _extract_keywords(query)
     
-    # Neo4j 无法在 ANY/WHERE 中动态解包 $keywords 列表用于 CONTAINS 匹配，
-    # 因此这里我们采用在 Python 中拼接 OR 语句的简单模式
-    
-    where_clauses = []
-    for k in keywords:
-        where_clauses.append(f"toLower(coalesce(n.id, '')) CONTAINS '{k}' OR toLower(coalesce(n.name, '')) CONTAINS '{k}' OR toLower(coalesce(n.description, '')) CONTAINS '{k}'")
-    node_where = " OR ".join(where_clauses)
-    
-    node_cypher = f"""
+    node_cypher = """
     MATCH (n)
-    WHERE {node_where}
+    WHERE any(keyword IN $keywords WHERE
+        toLower(coalesce(n.id, '')) CONTAINS keyword OR
+        toLower(coalesce(n.name, '')) CONTAINS keyword OR
+        toLower(coalesce(n.description, '')) CONTAINS keyword
+    )
     RETURN labels(n) AS labels, coalesce(n.id, n.name, '') AS node_key, properties(n) AS props
     LIMIT 8
     """
-    
-    rel_where_clauses = []
-    for k in keywords:
-        rel_where_clauses.append(f"toLower(coalesce(a.id, '')) CONTAINS '{k}' OR toLower(coalesce(a.name, '')) CONTAINS '{k}' OR toLower(coalesce(b.id, '')) CONTAINS '{k}' OR toLower(coalesce(b.name, '')) CONTAINS '{k}'")
-    rel_where = " OR ".join(rel_where_clauses)
 
-    rel_cypher = f"""
+    rel_cypher = """
     MATCH (a)-[r]->(b)
-    WHERE {rel_where}
+    WHERE any(keyword IN $keywords WHERE
+        toLower(coalesce(a.id, '')) CONTAINS keyword OR
+        toLower(coalesce(a.name, '')) CONTAINS keyword OR
+        toLower(coalesce(b.id, '')) CONTAINS keyword OR
+        toLower(coalesce(b.name, '')) CONTAINS keyword
+    )
     RETURN labels(a) AS from_labels, coalesce(a.id, a.name, '') AS from_node,
            type(r) AS rel, labels(b) AS to_labels, coalesce(b.id, b.name, '') AS to_node
     LIMIT 8
     """
 
     try:
-        nodes = graph.query(node_cypher)
-        relations = graph.query(rel_cypher)
+        params = {"keywords": keywords}
+        nodes = graph.query(node_cypher, params=params)
+        relations = graph.query(rel_cypher, params=params)
     except Exception as exc:
         return f"图谱关键词检索失败: {str(exc)}"
 
@@ -159,7 +156,16 @@ def query_knowledge_graph(query: str) -> str:
         result = chain.invoke({"query": query})
         return result.get('result', "未找到相关图谱信息。")
     except Exception as e:
+        if _graph_instance is None:
+            return (
+                "[GRAPH_UNAVAILABLE] Neo4j 当前不可用"
+                f"（{type(e).__name__}），请改用 query_vector_db 检索产品文档。"
+            )
         fallback_result = _fallback_graph_keyword_search(query)
         if fallback_result and "失败" not in fallback_result:
             return fallback_result
-        return f"查询图谱时发生错误: {str(e)}；关键词兜底结果：{fallback_result}"
+        return (
+            "[GRAPH_UNAVAILABLE] 图谱查询暂时失败"
+            f"（{type(e).__name__}），请改用 query_vector_db；"
+            f"关键词兜底结果：{fallback_result}"
+        )

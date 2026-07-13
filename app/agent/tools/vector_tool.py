@@ -1,7 +1,7 @@
 import os
 import json
 from dotenv import load_dotenv
-from langchain_community.embeddings import DashScopeEmbeddings
+from langchain_openai import OpenAIEmbeddings
 from langchain_milvus import Milvus
 from pymilvus import connections
 from langchain_core.tools import tool
@@ -42,15 +42,19 @@ def _get_milvus_store():
     milvus_uri = f"http://{milvus_host}:{milvus_port}"
 
     print(f"🔌 [Init] 正在连接 Milvus 向量数据库: {milvus_uri}")
-    embeddings = DashScopeEmbeddings(
-        dashscope_api_key=api_key,
-        model="text-embedding-v2"
+    embeddings = OpenAIEmbeddings(
+        api_key=api_key,
+        base_url=os.getenv("BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+        model=os.getenv("EMBEDDING_MODEL", "text-embedding-v4"),
+        dimensions=int(os.getenv("EMBEDDING_DIMENSIONS", "1024")),
+        chunk_size=10,
+        check_embedding_ctx_length=False,
     )
 
     _milvus_instance = Milvus(
         embedding_function=embeddings,
         connection_args={"uri": milvus_uri},
-        collection_name="cloud_product_docs",
+        collection_name="cloud_product_docs_v4_1024",
         auto_id=True,
         drop_old=False
     )

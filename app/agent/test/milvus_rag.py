@@ -4,7 +4,7 @@ import argparse
 from dotenv import load_dotenv
 from langchain_community.document_loaders import TextLoader, DirectoryLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_community.embeddings import DashScopeEmbeddings
+from langchain_openai import OpenAIEmbeddings
 from langchain_milvus import Milvus
 from pymilvus import connections
 
@@ -40,19 +40,25 @@ api_key = os.getenv("DASHSCOPE_API_KEY")
 base_url = os.getenv("BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
 milvus_host = os.getenv("MILVUS_HOST", "localhost")
 milvus_port = os.getenv("MILVUS_PORT", "19530")
+embedding_model = os.getenv("EMBEDDING_MODEL", "text-embedding-v4")
+embedding_dimensions = int(os.getenv("EMBEDDING_DIMENSIONS", "1024"))
 
 if not api_key:
     raise ValueError("❌ 环境变量中未找到 DASHSCOPE_API_KEY")
 
-# 初始化 Embedding 模型 (使用 DashScope 的 text-embedding-v2)
-embeddings = DashScopeEmbeddings(
-    dashscope_api_key=api_key,
-    model="text-embedding-v2"
+# 初始化 OpenAI 兼容的 Embedding 模型
+embeddings = OpenAIEmbeddings(
+    api_key=api_key,
+    base_url=base_url,
+    model=embedding_model,
+    dimensions=embedding_dimensions,
+    chunk_size=10,
+    check_embedding_ctx_length=False,
 )
 
 # Milvus 连接配置
 MILVUS_URI = f"http://{milvus_host}:{milvus_port}"
-COLLECTION_NAME = "cloud_product_docs"
+COLLECTION_NAME = "cloud_product_docs_v4_1024"
 
 # ==============================================================================
 # 核心功能类：Milvus RAG 管理器
@@ -102,7 +108,7 @@ class MilvusRAGManager:
         print(f"🧠 正在调用大模型计算向量并存入 Milvus (Collection: {COLLECTION_NAME})...")
         
         # 增量导入: 自动处理嵌入和索引建立
-        Milvus.from_documents(
+        self.vector_store = Milvus.from_documents(
             docs, 
             embeddings, 
             connection_args={"uri": MILVUS_URI}, 

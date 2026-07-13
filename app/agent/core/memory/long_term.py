@@ -9,8 +9,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-COLLECTION_NAME = "long_term_memory"
-EMBEDDING_DIM = 1536  
+COLLECTION_NAME = "long_term_memory_v4_1024"
 
 
 class LongTermMemory:
@@ -38,11 +37,17 @@ class LongTermMemory:
         port: int = 19530,
         api_key: str | None = None,
         embedding_api_key: str | None = None,
+        embedding_base_url: str | None = None,
+        embedding_model: str = "text-embedding-v4",
+        embedding_dimensions: int = 1024,
     ) -> None:
         self._host = host
         self._port = port
         self._api_key = api_key
         self._embedding_api_key = embedding_api_key
+        self._embedding_base_url = embedding_base_url
+        self._embedding_model = embedding_model
+        self._embedding_dimensions = embedding_dimensions
         self._client: Any = None
         self._embeddings: Any = None
         self._available: bool = False
@@ -58,7 +63,7 @@ class LongTermMemory:
         """
         try:
             from pymilvus import MilvusClient  # type: ignore[import]
-            from langchain_community.embeddings import DashScopeEmbeddings  # type: ignore[import]
+            from langchain_openai import OpenAIEmbeddings  # type: ignore[import]
 
             uri = f"http://{self._host}:{self._port}"
             connect_kwargs: dict[str, Any] = {"uri": uri}
@@ -66,9 +71,13 @@ class LongTermMemory:
                 connect_kwargs["token"] = self._api_key
 
             self._client = MilvusClient(**connect_kwargs)
-            self._embeddings = DashScopeEmbeddings(
-                model="text-embedding-v2",
-                dashscope_api_key=self._embedding_api_key,
+            self._embeddings = OpenAIEmbeddings(
+                model=self._embedding_model,
+                api_key=self._embedding_api_key,
+                base_url=self._embedding_base_url,
+                dimensions=self._embedding_dimensions,
+                chunk_size=10,
+                check_embedding_ctx_length=False,
             )
             self._ensure_collection()
             self._available = True
@@ -193,7 +202,9 @@ class LongTermMemory:
         schema.add_field("user_id", DataType.VARCHAR, max_length=128)
         schema.add_field("content", DataType.VARCHAR, max_length=2048)
         schema.add_field("memory_type", DataType.VARCHAR, max_length=64)
-        schema.add_field("embedding", DataType.FLOAT_VECTOR, dim=EMBEDDING_DIM)
+        schema.add_field(
+            "embedding", DataType.FLOAT_VECTOR, dim=self._embedding_dimensions
+        )
 
         index_params = self._client.prepare_index_params()
         index_params.add_index(

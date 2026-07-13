@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import sys
 import os
 
@@ -11,6 +12,8 @@ if AGENT_DIR not in sys.path:
 from core.workflow.graph_manager import AgentGraphManager
 from core.memory.memory_manager import MemoryManager
 from infra.cache import semantic_cache
+
+logger = logging.getLogger(__name__)
 
 # Global variables for graph and memory
 graph = None
@@ -33,6 +36,9 @@ async def init_agent_system():
             milvus_port=settings.milvus_port,
             milvus_api_key=settings.milvus_api_key,
             embedding_api_key=settings.dashscope_api_key,
+            embedding_base_url=settings.base_url,
+            embedding_model=settings.embedding_model,
+            embedding_dimensions=settings.embedding_dimensions,
         )
         await memory.initialize()
         await semantic_cache.initialize()
@@ -67,18 +73,28 @@ async def stream_chat(query: str, user_id: str, session_id: str):
         )
     else:
         print("🏃 进入 Agent 工作流推理...")
-        mem_context = await _extract_memory_context(user_id, session_id, query)
-        state = {
-            "messages": [("user", query)],
-            "user_id": user_id,
-            "session_id": session_id,
-            "memory_context": mem_context,
-            "next_agent": "",
-            "metadata": {}
-        }
-        config = {"configurable": {"user_id": user_id}}
-        result = await asyncio.to_thread(asyncio.run, graph.ainvoke(state, config=config)) if not asyncio.iscoroutinefunction(graph.ainvoke) else await graph.ainvoke(state, config=config)
-        response_text = result["messages"][-1].content
+        try:
+            mem_context = await _extract_memory_context(user_id, session_id, query)
+            state = {
+                "messages": [("user", query)],
+                "user_id": user_id,
+                "session_id": session_id,
+                "memory_context": mem_context,
+                "next_agent": "",
+                "metadata": {}
+            }
+            config = {"configurable": {"user_id": user_id}}
+            result = await asyncio.to_thread(asyncio.run, graph.ainvoke(state, config=config)) if not asyncio.iscoroutinefunction(graph.ainvoke) else await graph.ainvoke(state, config=config)
+            response_text = result["messages"][-1].content
+        except Exception:
+            logger.exception("Agent workflow failed for user=%s session=%s", user_id, session_id)
+            response_text = "抱歉，智能客服当前无法完成这次查询，请稍后重试。"
+            for i in range(0, len(response_text), 5):
+                chunk = response_text[i:i+5]
+                yield f"data: {json.dumps({'content': chunk})}\n\n"
+                await asyncio.sleep(0.02)
+            yield f"data: {json.dumps({'done': True})}\n\n"
+            return
     
     # 保存短时记忆
     if memory and memory.short_term.available:

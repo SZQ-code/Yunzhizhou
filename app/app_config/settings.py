@@ -5,6 +5,9 @@ ENV_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.
 
 class Settings(BaseSettings):
     dashscope_api_key: str
+    base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    embedding_model: str = "text-embedding-v4"
+    embedding_dimensions: int = 1024
     redis_url: str
     milvus_host: str = "localhost"
     milvus_port: int = 19530

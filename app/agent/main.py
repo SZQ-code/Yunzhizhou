@@ -195,6 +195,9 @@ async def main() -> None:
         milvus_port=settings.milvus_port,
         milvus_api_key=settings.milvus_api_key,
         embedding_api_key=settings.dashscope_api_key,
+        embedding_base_url=settings.base_url,
+        embedding_model=settings.embedding_model,
+        embedding_dimensions=settings.embedding_dimensions,
     )
     await memory.initialize()
     
